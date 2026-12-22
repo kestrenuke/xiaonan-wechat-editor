@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light;
+  --font-sans: Inter, "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --bg: #f5f6fa;
+  --surface: #ffffff;
+  --surface-soft: #f8f8fb;
+  --text: #20212b;
+  --text-soft: #6f7280;
+  --text-faint: #999ba8;
+  --border: #e8e8ef;
+  --border-strong: #dbdce6;
+  --primary: #7257e8;
+  --primary-dark: #5c42d0;
+  --primary-soft: #f0ecff;
+  --success: #1a9b69;
+  --danger: #d84a5a;
+  --warning: #a66813;
+  --shadow-sm: 0 1px 3px rgb(29 27 48 / 5%);
+  --shadow-md: 0 12px 32px rgb(29 27 48 / 10%);
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
+  --target-size: 32px;
+  --header-height: 66px;
+}
+
+@media (pointer: coarse) {
+  :root { --target-size: 44px; }
+}

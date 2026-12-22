@@ -1,0 +1,50 @@
+name: 功能建议
+description: 提出新的使用场景、组件、模型能力或编辑体验改进。
+title: "[Feature] "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 用户场景与问题
+      description: 谁在什么情况下需要它？现有方式有什么不足？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 描述期待的交互、输入输出和验收结果。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案
+      description: 是否考虑过其他实现或现有 workaround？
+  - type: dropdown
+    id: area
+    attributes:
+      label: 主要模块
+      options:
+        - 富文本与排版
+        - SVG 互动图文
+        - 音频与多媒体
+        - AI 模型与写作
+        - 公众号发布
+        - 文档与存储
+        - 移动端与可访问性
+        - 文档与开发者体验
+        - 其他
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: 贡献意愿（可选）
+      options:
+        - label: 我愿意参与设计、开发、测试或文档。
+          required: false
+  - type: markdown
+    attributes:
+      value: 大型改动建议先讨论数据模型、公众号兼容和测试方案，再开始开发。

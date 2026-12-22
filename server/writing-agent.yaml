@@ -1,0 +1,5 @@
+version: 1
+agent:
+  name: xiaonan-writing
+  system_prompt_path: ./writing-prompt.md
+  tools: []
