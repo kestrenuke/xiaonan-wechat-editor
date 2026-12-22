@@ -1,14 +1,16 @@
 import { openDB, type DBSchema } from 'idb'
 import type { ArticleDocument, DraftRecord, DraftSnapshot } from '../types/article'
+import type { ImageAsset } from '../types/creative'
 
 interface EditorDB extends DBSchema {
   drafts: { key: string; value: ArticleDocument }
   articles: { key: string; value: DraftRecord }
   snapshots: { key: string; value: DraftSnapshot; indexes: { 'by-article': string } }
+  assets: { key: string; value: ImageAsset; indexes: { 'by-hash': string } }
   meta: { key: string; value: string | boolean }
 }
 
-const dbPromise = openDB<EditorDB>('xiaonan-editor', 2, {
+const dbPromise = openDB<EditorDB>('xiaonan-editor', 3, {
   upgrade(db, oldVersion) {
     if (oldVersion < 1) db.createObjectStore('drafts')
     if (oldVersion < 2) {
@@ -17,8 +19,14 @@ const dbPromise = openDB<EditorDB>('xiaonan-editor', 2, {
       snapshots.createIndex('by-article', 'articleId')
       db.createObjectStore('meta')
     }
+    if (oldVersion < 3) {
+      const assets = db.createObjectStore('assets', { keyPath: 'id' })
+      assets.createIndex('by-hash', 'hash', { unique: true })
+    }
   },
 })
+
+export function getEditorDb() { return dbPromise }
 
 export function cloneArticle(article: ArticleDocument): ArticleDocument {
   return JSON.parse(JSON.stringify(article)) as ArticleDocument

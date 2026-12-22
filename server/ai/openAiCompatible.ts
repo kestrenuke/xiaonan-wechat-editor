@@ -46,12 +46,36 @@ export async function listRemoteModels(config: AiProviderConfig, apiKey: string,
 export async function streamOpenAiCompatible(config: AiProviderConfig, apiKey: string, request: AiRequest, model: AiModelProfile, onEvent: (event: AiStreamEvent) => void, signal?: AbortSignal, fetchImpl: Fetch = fetch): Promise<RemoteUsage | undefined> {
   await validateRemoteUrl(config)
   onEvent({ provider: config.name, model: model.id })
+  if (request.action === 'cover') {
+    const ratio = request.coverRatio || '900:383'
+    const size = ratio === '1:1' ? '1024x1024' : ratio === '3:4' ? '1024x1536' : '1536x1024'
+    const prompt = `为公众号文章《${request.title}》创作${request.coverStyle || '现代编辑设计'}风格封面。主题：${request.instruction || request.context || request.title}。目标比例 ${ratio}，画面主体安全居中，预留标题排版区域，不生成文字、字母、数字、水印或品牌标识。`
+    const response = await remoteFetch(`${config.baseUrl}/images/generations`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+      body: JSON.stringify({ model: model.id, prompt, size, n: 1, response_format: 'b64_json' }),
+    }, signal, 180_000, fetchImpl)
+    if (!response.ok) throw await remoteError(response)
+    const data = await response.json() as { data?: { b64_json?: string; url?: string; mime?: string }[]; usage?: RemoteUsage }
+    const image = data.data?.[0]
+    const src = image?.b64_json ? `data:image/${image.mime === 'image/jpeg' ? 'jpeg' : image.mime === 'image/webp' ? 'webp' : 'png'};base64,${image.b64_json}` : image?.url || ''
+    if (!/^https:\/\/[^\s<>"']+$/i.test(src) && !/^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(src)) throw new Error('图片服务没有返回有效的 PNG、JPEG、WebP 或 HTTPS 图片')
+    if (src.length > 14_000_000) throw new Error('生成图片超过素材中心 10MB 限制')
+    onEvent({ image: { src, mime: src.startsWith('data:image/jpeg') ? 'image/jpeg' : src.startsWith('data:image/webp') ? 'image/webp' : 'image/png' } })
+    return data.usage
+  }
+  const messages = request.action === 'vision' ? [
+    { role: 'system', content: '你是公众号图片编辑助手。根据用户选择的任务输出准确、简洁、可直接编辑的中文结果；不要描述无法从图片确认的事实。' },
+    { role: 'user', content: [
+      { type: 'text', text: `${request.instruction || '生成图片替代文本和一句图注'}\n文章标题：${request.title}` },
+      { type: 'image_url', image_url: { url: request.image } },
+    ] },
+  ] : buildMessages(request)
   const response = await remoteFetch(`${config.baseUrl}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, Accept: 'text/event-stream, application/json' },
     body: JSON.stringify({
       model: model.id,
-      messages: buildMessages(request),
+      messages,
       temperature: request.action === 'format' ? 0.2 : 0.6,
       stream: true,
       stream_options: { include_usage: true },

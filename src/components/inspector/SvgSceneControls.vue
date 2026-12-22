@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import type { SvgSceneConfig, SvgSceneItem } from '../../types/article'
-import { Plus, Trash2 } from '@lucide/vue'
+import { ImageIcon, Plus, Trash2 } from '@lucide/vue'
+import AssetPickerDialog from '../library/AssetPickerDialog.vue'
+import type { ImageAsset } from '../../types/creative'
 import SceneComposer from './SceneComposer.vue'
 import AudioControls from './AudioControls.vue'
 import { isAudioSceneKind } from '../../editor/svgScene'
@@ -8,6 +11,8 @@ import type { AudioConfig } from '../../types/article'
 
 const props = defineProps<{ config: SvgSceneConfig }>()
 const emit = defineEmits<{ update: [config: SvgSceneConfig]; save: [] }>()
+const assetPicker = ref<InstanceType<typeof AssetPickerDialog>>()
+const assetItemIndex = ref(0)
 const kindNames = { expand: '点击收展', switch: '点击切换', selector: '无限选择器', swiper: '左右滑动', popup: '多热区弹窗', parallax: '视差场景', sequence: '轨迹接伸长', quiz: '答题结果', 'selector-expand': '选择器＋往返伸缩', 'switch-expand': '点击切换＋伸长', 'parallax-popup': '视差＋热区弹窗', 'sequence-expand': '轨迹＋多段伸长', 'quiz-poster': '答题＋结果海报', 'unlock-media': '密码解锁＋媒体', countdown: '翻牌倒计时', fireworks: '火箭烟花绽放', 'draw-line': '光轨描边叙事', 'audio-player': '音频播放器', 'audio-cover': '点击封面＋播放', 'audio-switch': '点击换图＋播放', 'audio-expand': '点击展开＋播放' }
 const clone = () => JSON.parse(JSON.stringify(props.config)) as SvgSceneConfig
 const isQuiz = () => ['quiz', 'quiz-poster', 'unlock-media'].includes(props.config.kind)
@@ -41,6 +46,8 @@ function setCorrect(index: number) {
   config.items.forEach((item, itemIndex) => { item.correct = itemIndex === index })
   emit('update', config)
 }
+function chooseAsset(index: number) { assetItemIndex.value = index; assetPicker.value?.open() }
+function setAsset(asset: ImageAsset) { updateItem(assetItemIndex.value, { image: asset.src }) }
 </script>
 
 <template>
@@ -69,6 +76,7 @@ function setCorrect(index: number) {
         <label class="field">标题<input :value="item.title" maxlength="80" @input="updateItem(index, { title: value($event) })" /></label>
         <label class="field">正文 / 解析<textarea :value="item.text" maxlength="500" rows="3" @input="updateItem(index, { text: value($event) })"></textarea></label>
         <label class="field">HTTPS 图片（可选）<input :value="item.image" type="url" placeholder="https://example.com/image.jpg" @input="updateItem(index, { image: value($event) })" /></label>
+        <button class="button asset-select" type="button" @click="chooseAsset(index)"><ImageIcon class="icon" />从素材中心选择</button>
         <template v-if="config.kind === 'popup'">
           <div class="field-row"><label class="field">热区 X<input type="range" min="5" max="95" :value="item.hotspot.x" @input="updateItem(index, { hotspot: { ...item.hotspot, x: numeric($event) } })" /></label><label class="field">热区 Y<input type="range" min="8" max="92" :value="item.hotspot.y" @input="updateItem(index, { hotspot: { ...item.hotspot, y: numeric($event) } })" /></label></div>
         </template>
@@ -76,6 +84,7 @@ function setCorrect(index: number) {
       </div>
     </details>
     <button class="button save-component" type="button" @click="emit('save')">存为我的组件</button>
+    <AssetPickerDialog ref="assetPicker" @select="setAsset" />
   </section>
 </template>
 
@@ -102,4 +111,6 @@ function setCorrect(index: number) {
 .scene-item summary svg { inline-size: 13px; }
 .item-fields { display: grid; gap: 11px; padding: 0 10px 11px; }
 .save-component { color: var(--primary); }
+.asset-select { display: inline-flex; align-items: center; justify-content: center; gap: 5px; color: var(--primary); }
+.asset-select .icon { inline-size: 13px; }
 </style>

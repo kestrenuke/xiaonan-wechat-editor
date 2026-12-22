@@ -8,9 +8,9 @@ import {
 import { makeArticle } from './helpers'
 
 beforeEach(async () => {
-  const db = await openDB('xiaonan-editor', 2)
-  const tx = db.transaction(['drafts', 'articles', 'snapshots', 'meta'], 'readwrite')
-  await Promise.all([tx.objectStore('drafts').clear(), tx.objectStore('articles').clear(), tx.objectStore('snapshots').clear(), tx.objectStore('meta').clear()])
+  const db = await openDB('xiaonan-editor', 3)
+  const tx = db.transaction(['drafts', 'articles', 'snapshots', 'assets', 'meta'], 'readwrite')
+  await Promise.all([tx.objectStore('drafts').clear(), tx.objectStore('articles').clear(), tx.objectStore('snapshots').clear(), tx.objectStore('assets').clear(), tx.objectStore('meta').clear()])
   await tx.done
   db.close()
 })
@@ -30,7 +30,7 @@ describe('draftStorage', () => {
   })
 
   it('自动迁移旧版单草稿并设为当前文章', async () => {
-    const db = await openDB('xiaonan-editor', 2)
+    const db = await openDB('xiaonan-editor', 3)
     await db.put('drafts', { ...makeArticle(), title: '旧版珍贵草稿' }, 'latest')
     const records = await listDraftRecords()
     expect(records).toHaveLength(1)

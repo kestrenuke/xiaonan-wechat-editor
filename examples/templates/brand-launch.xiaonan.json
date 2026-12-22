@@ -1,0 +1,40 @@
+{
+  "format": "xiaonan-template",
+  "version": 1,
+  "id": "example-brand-launch",
+  "name": "品牌发布 · 紫曜开场",
+  "description": "适合新品、活动与品牌企划的沉浸式开场组件，附带完整配色主题。",
+  "author": "小南微信编辑器社区",
+  "kind": "bundle",
+  "createdAt": 1797888000000,
+  "block": {
+    "id": "shared-brand-launch",
+    "name": "品牌发布开场",
+    "description": "品牌英文、核心主题与发布日期",
+    "category": "cover",
+    "accent": "#7257e8",
+    "content": {
+      "type": "wechatBlock",
+      "attrs": { "kind": "cover", "themeColor": "#7257e8" },
+      "content": [
+        { "type": "paragraph", "content": [{ "type": "text", "text": "XIAONAN BRAND LAUNCH" }] },
+        { "type": "paragraph", "content": [{ "type": "text", "text": "让每一次创作，都成为品牌事件" }] },
+        { "type": "paragraph", "content": [{ "type": "text", "text": "新品企划 · 2027" }] }
+      ]
+    }
+  },
+  "theme": {
+    "id": "example-brand-purple",
+    "name": "紫曜品牌",
+    "primary": "#7257e8",
+    "heading": "#292238",
+    "text": "#40394d",
+    "muted": "#857d91",
+    "background": "#f4f1fb",
+    "fontSize": 16,
+    "lineHeight": 1.9,
+    "letterSpacing": 0.4,
+    "paragraphSpacing": 18
+  },
+  "assets": []
+}

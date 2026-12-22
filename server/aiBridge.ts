@@ -7,14 +7,14 @@ import { routeModel, sanitizeProviderConfig } from './ai/provider.ts'
 import { aiUsageGuard } from './ai/usageGuard.ts'
 
 interface BridgeServer { middlewares: { use: (path: string, handler: (request: IncomingMessage, response: ServerResponse) => void) => void } }
-const actions = new Set<AiAction>(['polish', 'continue', 'expand', 'shorten', 'titles', 'outline', 'format'])
+const actions = new Set<AiAction>(['polish', 'continue', 'expand', 'shorten', 'titles', 'outline', 'format', 'cover', 'vision'])
 const text = (value: unknown, limit: number) => typeof value === 'string' ? value.trim().slice(0, limit) : ''
 
 async function readBody(request: IncomingMessage) {
   let body = ''
   for await (const chunk of request) {
     body += String(chunk)
-    if (body.length > 120_000) throw new Error('请求内容过长，请选中需要处理的段落后重试')
+    if (body.length > 15_000_000) throw new Error('请求内容过长，请压缩图片或选中需要处理的段落后重试')
   }
   try { return JSON.parse(body) as Record<string, unknown> } catch { throw new Error('请求 JSON 格式不正确') }
 }
@@ -74,8 +74,12 @@ export async function handleAiRequest(request: IncomingMessage, response: Server
       model: model.id,
       provider,
       confirmSpend: true,
+      image: action === 'vision' ? text(body.image, 14_000_000) : undefined,
+      coverRatio: action === 'cover' && ['900:383', '1:1', '3:4'].includes(String(body.coverRatio)) ? body.coverRatio as AiRequest['coverRatio'] : undefined,
+      coverStyle: action === 'cover' ? text(body.coverStyle, 60) : undefined,
     }
-    if (!aiRequest.context) throw new Error('请先写入或选中需要处理的正文')
+    if (action === 'vision' && !/^https:\/\/[^\s<>"']+$/i.test(aiRequest.image || '') && !/^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/i.test(aiRequest.image || '')) throw new Error('请选择有效的图片素材')
+    if (!aiRequest.context && action !== 'cover' && action !== 'vision') throw new Error('请先写入或选中需要处理的正文')
     const apiKey = await aiKeyVault.get(provider.id)
     aiUsageGuard.begin(provider.id, provider.dailyRequestLimit)
     response.statusCode = 200

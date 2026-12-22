@@ -2,7 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { EditorContent, type Editor } from '@tiptap/vue-3'
 import type { JSONContent } from '@tiptap/core'
-import type { ArticleTheme, BlockTemplate } from '../../types/article'
+import type { ArticleTheme, BlockTemplate, ProcessedImage } from '../../types/article'
+import { saveImageAsset } from '../../services/assetStorage'
 import { createArticleEditor } from '../../editor/createEditor'
 import { getSelectedBlock } from '../../editor/commands/blocks'
 import { processImage } from '../../services/imageService'
@@ -101,22 +102,28 @@ function handleQuickInsertKeydown(event: KeyboardEvent) {
   return false
 }
 
+function insertProcessedImage(image: ProcessedImage, position?: number) {
+  const node = { type: 'wechatImage', attrs: { ...image, width: 100, alignment: 'center' } }
+  if (image.notice) emit('notify', image.notice)
+  const chain = editor.value?.chain().focus()
+  if (!chain) return
+  if (typeof position === 'number') chain.insertContentAt(position, node).run()
+  else {
+    const selected = getSelectedBlock(editor.value!)
+    const { $from } = editor.value!.state.selection
+    const insertPosition = selected ? selected.pos + selected.node.nodeSize : $from.depth > 0 ? $from.after(1) : editor.value!.state.doc.content.size - 1
+    chain.insertContentAt(insertPosition, node).run()
+  }
+}
+
 async function insertImage(file: File, position?: number) {
   if (imageBusy.value) { emit('notify', '正在处理上一张图片，请稍候'); return }
   imageBusy.value = true
   try {
     const image = await processImage(file)
-    const node = { type: 'wechatImage', attrs: { ...image, width: 100, alignment: 'center' } }
-    if (image.notice) emit('notify', image.notice)
-    const chain = editor.value?.chain().focus()
-    if (!chain) return
-    if (typeof position === 'number') chain.insertContentAt(position, node).run()
-    else {
-      const selected = getSelectedBlock(editor.value!)
-      const { $from } = editor.value!.state.selection
-      const insertPosition = selected ? selected.pos + selected.node.nodeSize : $from.depth > 0 ? $from.after(1) : editor.value!.state.doc.content.size - 1
-      chain.insertContentAt(insertPosition, node).run()
-    }
+    const saved = await saveImageAsset({ src: image.src, name: image.alt, width: image.width, height: image.height, size: image.size, mime: image.mime, source: 'upload' })
+    insertProcessedImage(image, position)
+    if (saved.duplicate) emit('notify', '相同图片已在素材中心，已自动复用')
   } catch (error) {
     emit('notify', error instanceof Error ? error.message : '图片处理失败')
   } finally {
@@ -156,7 +163,7 @@ function clearBlockSelection() {
   revision.value += 1
 }
 
-defineExpose({ insertImage, getEditor: () => editor.value })
+defineExpose({ insertImage, insertProcessedImage, getEditor: () => editor.value })
 </script>
 
 <template>

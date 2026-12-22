@@ -8,6 +8,8 @@ import SvgSceneControls from './SvgSceneControls.vue'
 import ThemePanel from './ThemePanel.vue'
 import ImageControls from '../editor/ImageControls.vue'
 import ArticleOutline from './ArticleOutline.vue'
+import PublishCheckPanel from './PublishCheckPanel.vue'
+import { useArticleStore } from '../../composables/useArticleStore'
 
 const props = defineProps<{ theme: ArticleTheme; editor?: Editor; revision: number }>()
 const emit = defineEmits<{ updateTheme: [patch: Partial<ArticleTheme>]; notify: [message: string]; saveBlock: [] }>()
@@ -15,9 +17,11 @@ const selectedImage = computed(() => { void props.revision; return props.editor?
 const selectedBlock = computed(() => { void props.revision; return props.editor ? getSelectedBlock(props.editor) : null })
 const selectedScene = computed(() => { void props.revision; return props.editor ? getSelectedScene(props.editor) : null })
 const sceneConfig = computed(() => selectedScene.value?.node.attrs.config as SvgSceneConfig | undefined)
+const { preserveHistory } = useArticleStore()
 
 function updateScene(config: SvgSceneConfig) {
   if (!props.editor || !selectedScene.value) return
+  void preserveHistory('编辑 SVG 场景前')
   props.editor.chain().focus().setNodeSelection(selectedScene.value.pos).updateAttributes('svgScene', { config }).run()
 }
 function moveBlock(direction: -1 | 1) {
@@ -57,6 +61,7 @@ function removeBlock() {
       <ThemePanel :theme="theme" @update="emit('updateTheme', $event)" @notify="emit('notify', $event)" />
     </section>
     <ThemePanel v-else :theme="theme" @update="emit('updateTheme', $event)" @notify="emit('notify', $event)" />
+    <PublishCheckPanel :editor="editor" />
     <div class="inspector-tip"><strong>排版小贴士</strong><p>正文字号建议 14–16px，行高 1.75–2 倍。重点不必太多，恰到好处的留白更耐看。</p></div>
   </div>
 </template>

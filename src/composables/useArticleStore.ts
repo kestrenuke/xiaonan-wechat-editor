@@ -29,6 +29,7 @@ let messageTimer: ReturnType<typeof setTimeout> | undefined
 let saveQueue: Promise<void> = Promise.resolve()
 let editRevision = 0
 let lifecycleRegistered = false
+let lastCheckpoint = { label: '', at: 0 }
 
 function notify(message: string) {
   state.message = message
@@ -78,6 +79,13 @@ function scheduleSave() {
 
 async function preserveSnapshot(label: string) {
   if (state.currentId) await createDraftSnapshot(state.currentId, state.article, label)
+}
+
+async function preserveHistory(label: string) {
+  const now = Date.now()
+  if (lastCheckpoint.label === label && now - lastCheckpoint.at < 2000) return
+  lastCheckpoint = { label, at: now }
+  await preserveSnapshot(label)
 }
 
 function registerLifecycle() {
@@ -215,6 +223,6 @@ export function useArticleStore() {
   return {
     ...toRefs(state), loadDraft, updateContent, updateTitle, updateTheme, applyTemplate, applyAiLayout, importArticle,
     resetArticle, switchArticle, removeArticle, duplicateArticle, saveVersion, restoreVersion, exportArticle,
-    getVersions: listDraftSnapshots, saveNow, notify,
+    getVersions: listDraftSnapshots, saveNow, notify, preserveHistory,
   }
 }

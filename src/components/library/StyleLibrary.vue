@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Layers3, LayoutTemplate, Search, Star, History, X } from '@lucide/vue'
-import type { BlockKind, BlockTemplate, ArticleTemplate } from '../../types/article'
+import { Layers3, LayoutTemplate, Search, Star, History, X, Images, Package } from '@lucide/vue'
+import type { ArticleDocument, ArticleTheme, BlockKind, BlockTemplate, ArticleTemplate, ProcessedImage } from '../../types/article'
+import AssetLibrary from './AssetLibrary.vue'
+import TemplatePackageDialog from './TemplatePackageDialog.vue'
+import { createBlockTemplatePackage, serializeTemplatePackage } from '../../services/templatePackage'
+import { downloadFile, safeFilename } from '../../services/fileService'
 import { blockTemplates } from '../../editor/templates/blocks'
 import { svgSceneTemplates } from '../../editor/templates/svgScenes'
 import { articleTemplates } from '../../editor/templates/articles'
@@ -10,11 +14,13 @@ import TemplateCard from './TemplateCard.vue'
 import ComponentNameDialog from './ComponentNameDialog.vue'
 import ConfirmDialog from '../common/ConfirmDialog.vue'
 
-const emit = defineEmits<{ selectBlock: [template: BlockTemplate]; selectArticle: [template: ArticleTemplate]; close: []; notify: [message: string] }>()
+const props = defineProps<{ article: ArticleDocument; currentId: string }>()
+const emit = defineEmits<{ selectBlock: [template: BlockTemplate]; selectArticle: [template: ArticleTemplate]; selectImage: [image: ProcessedImage]; applyPackageArticle: [article: ArticleDocument]; applyPackageTheme: [theme: ArticleTheme]; close: []; notify: [message: string] }>()
+const packageDialog = ref<InstanceType<typeof TemplatePackageDialog>>()
 const { preferences, toggleFavorite, trackRecent, renameCustomBlock, deleteCustomBlock } = useUserPreferences()
 const nameDialog = ref<InstanceType<typeof ComponentNameDialog>>()
 const confirmDialog = ref<InstanceType<typeof ConfirmDialog>>()
-const activeTab = ref<'blocks' | 'articles'>('blocks')
+const activeTab = ref<'blocks' | 'articles' | 'assets'>('blocks')
 type LibraryFilter = 'all' | 'favorites' | 'recent' | 'custom' | 'audio-player' | 'audio-interactive' | BlockKind
 const activeCategory = ref<LibraryFilter>('all')
 const query = ref('')
@@ -70,6 +76,14 @@ async function removeBlock(template: BlockTemplate) {
   if (deleteCustomBlock(template.id)) emit('notify', '组件已删除，文章内容不受影响')
   else emit('notify', '组件删除失败，请检查浏览器存储权限')
 }
+function exportBlock(template: BlockTemplate) {
+  try {
+    const value = createBlockTemplatePackage(template)
+    downloadFile(serializeTemplatePackage(value), `${safeFilename(template.name)}.xiaonan.json`, 'application/json;charset=utf-8')
+    emit('notify', `已导出“${template.name}”组件模板包`)
+  } catch (error) { emit('notify', error instanceof Error ? error.message : '组件导出失败') }
+}
+defineExpose({ openPackages: () => packageDialog.value?.open() })
 </script>
 
 <template>
@@ -78,18 +92,20 @@ async function removeBlock(template: BlockTemplate) {
     <div class="library-tabs" role="tablist" aria-label="素材类型">
       <button type="button" role="tab" :aria-selected="activeTab === 'blocks'" :class="{ active: activeTab === 'blocks' }" @click="activeTab = 'blocks'"><Layers3 class="icon" />单样式</button>
       <button type="button" role="tab" :aria-selected="activeTab === 'articles'" :class="{ active: activeTab === 'articles' }" @click="activeTab = 'articles'"><LayoutTemplate class="icon" />全文模板</button>
+      <button type="button" role="tab" :aria-selected="activeTab === 'assets'" :class="{ active: activeTab === 'assets' }" @click="activeTab = 'assets'"><Images class="icon" />图片素材</button>
     </div>
+    <button class="package-open" type="button" @click="packageDialog?.open()"><Package class="icon" />模板包导入 / 导出<span>安全分享</span></button>
     <template v-if="activeTab === 'blocks'">
       <label class="search-box"><Search class="icon" /><input v-model="query" type="search" placeholder="搜索样式" aria-label="搜索样式" /></label>
       <div class="category-list" aria-label="样式分类">
         <button v-for="category in categories" :key="category.id" type="button" :class="{ active: activeCategory === category.id }" :aria-pressed="activeCategory === category.id" @click="activeCategory = category.id"><Star v-if="category.id === 'favorites'" class="category-icon" /><History v-else-if="category.id === 'recent'" class="category-icon" />{{ category.name }}</button>
       </div>
       <div class="template-list">
-        <TemplateCard v-for="template in filteredBlocks" :key="template.id" :template="template" show-favorite :favorite="preferences.favoriteBlockIds.includes(template.id)" :custom="template.custom" @select="selectBlock(template)" @toggle-favorite="favorite(template)" @rename="renameBlock(template)" @delete="removeBlock(template)" />
+        <TemplateCard v-for="template in filteredBlocks" :key="template.id" :template="template" show-favorite :favorite="preferences.favoriteBlockIds.includes(template.id)" :custom="template.custom" @select="selectBlock(template)" @toggle-favorite="favorite(template)" @rename="renameBlock(template)" @delete="removeBlock(template)" @export="exportBlock(template)" />
         <p v-if="filteredBlocks.length === 0" class="empty-state">{{ emptyText }}</p>
       </div>
     </template>
-    <template v-else>
+    <template v-else-if="activeTab === 'articles'">
       <label class="search-box"><Search class="icon" /><input v-model="articleQuery" type="search" placeholder="搜索全文模板" aria-label="搜索全文模板" /></label>
       <p class="template-tip">共 {{ filteredArticles.length }} 套匹配模板。应用前会请你确认，并自动备份当前正文。</p>
       <div class="template-list article-list">
@@ -97,6 +113,8 @@ async function removeBlock(template: BlockTemplate) {
         <p v-if="filteredArticles.length === 0" class="empty-state">没有找到相关全文模板，换个关键词试试。</p>
       </div>
     </template>
+    <AssetLibrary v-else :article="props.article" :current-id="props.currentId" @select="emit('selectImage', $event)" @notify="emit('notify', $event)" />
+    <TemplatePackageDialog ref="packageDialog" :article="props.article" @apply-article="emit('applyPackageArticle', $event)" @apply-theme="emit('applyPackageTheme', $event)" @notify="emit('notify', $event)" />
     <ComponentNameDialog ref="nameDialog" />
     <ConfirmDialog ref="confirmDialog" />
   </section>
@@ -106,9 +124,12 @@ async function removeBlock(template: BlockTemplate) {
 .style-library { padding: 18px 13px 24px; }
 .library-title { display: flex; align-items: flex-start; justify-content: space-between; padding-inline: 7px; }
 .mobile-close { display: none; }
-.library-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-block: 17px; padding: 4px; border-radius: 9px; background: var(--surface-soft); }
+.library-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-block: 17px; padding: 4px; border-radius: 9px; background: var(--surface-soft); }
 .library-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px; border: 0; border-radius: 6px; background: transparent; color: var(--text-soft); font-size: 12px; }
 .library-tabs button.active { background: white; color: var(--primary); box-shadow: var(--shadow-sm); font-weight: 600; }
+.package-open { display: flex; align-items: center; gap: 6px; inline-size: calc(100% - 8px); min-block-size: 32px; margin: -5px 4px 12px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; background: white; color: var(--primary); font-size: 11px; }
+.package-open .icon { inline-size: 13px; }
+.package-open span { margin-inline-start: auto; color: var(--text-faint); font-size: 9px; }
 .search-box { display: flex; align-items: center; gap: 7px; margin: 0 4px 12px; padding: 0 9px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-faint); }
 .search-box input { min-inline-size: 0; inline-size: 100%; min-block-size: 34px; border: 0; outline: 0; background: transparent; font-size: 12px; }
 .category-list { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 4px 13px; }

@@ -6,6 +6,7 @@ import type { SvgSceneConfig } from '../../types/article'
 import { isAudioSceneKind, normalizeSvgScene, sceneBaseKind } from '../../editor/svgScene'
 import { renderInteractiveSvgScene } from '../../services/svgSceneRenderer'
 import AudioPlayer from './AudioPlayer.vue'
+import { useArticleStore } from '../../composables/useArticleStore'
 
 const props = defineProps(nodeViewProps)
 const config = computed<SvgSceneConfig>(() => normalizeSvgScene(props.node.attrs.config))
@@ -18,7 +19,8 @@ const playKey = ref(0)
 const playing = ref(false)
 const scrollProgress = ref(0)
 const pointerStart = ref<number | null>(null)
-const hotspotDrag = ref<{ index: number; x: number; y: number; left: number; top: number; width: number; height: number } | null>(null)
+const hotspotDrag = ref<{ index: number; x: number; y: number; left: number; top: number; width: number; height: number; currentX: number; currentY: number; alignX: boolean; alignY: boolean } | null>(null)
+const { preserveHistory } = useArticleStore()
 const audioPlayer = ref<InstanceType<typeof AudioPlayer>>()
 const audioActivated = ref(false)
 const isAudioKind = computed(() => isAudioSceneKind(config.value.kind))
@@ -78,20 +80,60 @@ function hotspotDown(event: PointerEvent, index: number) {
   const canvas = (event.currentTarget as HTMLElement).parentElement
   const rect = canvas?.getBoundingClientRect()
   if (!rect || config.value.layers.find(layer => layer.id === 'hotspots')?.locked) return
-  hotspotDrag.value = { index, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+  const item = config.value.items[index]
+  hotspotDrag.value = { index, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, width: rect.width, height: rect.height, currentX: item.hotspot.x, currentY: item.hotspot.y, alignX: false, alignY: false }
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
   event.preventDefault()
 }
-function hotspotUp(event: PointerEvent, index: number) {
+function alignedPosition(event: PointerEvent, drag: NonNullable<typeof hotspotDrag.value>) {
+  let x = Math.min(95, Math.max(5, config.value.items[drag.index].hotspot.x + (event.clientX - drag.x) / drag.width * 100))
+  let y = Math.min(92, Math.max(8, config.value.items[drag.index].hotspot.y + (event.clientY - drag.y) / drag.height * 100))
+  const xCandidates = [50, ...config.value.items.filter((_, index) => index !== drag.index).map(item => item.hotspot.x)]
+  const yCandidates = [50, ...config.value.items.filter((_, index) => index !== drag.index).map(item => item.hotspot.y)]
+  const nearestX = xCandidates.reduce((best, value) => Math.abs(value - x) < Math.abs(best - x) ? value : best, x)
+  const nearestY = yCandidates.reduce((best, value) => Math.abs(value - y) < Math.abs(best - y) ? value : best, y)
+  const alignX = Math.abs(nearestX - x) <= 2
+  const alignY = Math.abs(nearestY - y) <= 2
+  if (alignX) x = nearestX
+  if (alignY) y = nearestY
+  return { x: Math.round(x), y: Math.round(y), alignX, alignY }
+}
+function hotspotMove(event: PointerEvent, index: number) {
+  const drag = hotspotDrag.value
+  if (!drag || drag.index !== index) return
+  const next = alignedPosition(event, drag)
+  drag.currentX = next.x
+  drag.currentY = next.y
+  drag.alignX = next.alignX
+  drag.alignY = next.alignY
+}
+function hotspotUp(_event: PointerEvent, index: number) {
   const drag = hotspotDrag.value
   if (!drag || drag.index !== index) return
   const next = JSON.parse(JSON.stringify(config.value)) as SvgSceneConfig
-  next.items[index].hotspot = {
-    x: Math.round(Math.min(95, Math.max(5, next.items[index].hotspot.x + (event.clientX - drag.x) / drag.width * 100))),
-    y: Math.round(Math.min(92, Math.max(8, next.items[index].hotspot.y + (event.clientY - drag.y) / drag.height * 100))),
-  }
+  next.items[index].hotspot = { x: drag.currentX, y: drag.currentY }
+  void preserveHistory('拖拽 SVG 热区前')
   props.updateAttributes({ config: next })
   hotspotDrag.value = null
+}
+function hotspotKey(event: KeyboardEvent, index: number) {
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home'].includes(event.key)) return
+  event.preventDefault()
+  const next = JSON.parse(JSON.stringify(config.value)) as SvgSceneConfig
+  const step = event.shiftKey ? 5 : 1
+  if (event.key === 'Home') next.items[index].hotspot = { x: 50, y: 50 }
+  if (event.key === 'ArrowLeft') next.items[index].hotspot.x -= step
+  if (event.key === 'ArrowRight') next.items[index].hotspot.x += step
+  if (event.key === 'ArrowUp') next.items[index].hotspot.y -= step
+  if (event.key === 'ArrowDown') next.items[index].hotspot.y += step
+  next.items[index].hotspot.x = Math.min(95, Math.max(5, next.items[index].hotspot.x))
+  next.items[index].hotspot.y = Math.min(92, Math.max(8, next.items[index].hotspot.y))
+  void preserveHistory('键盘调整 SVG 热区前')
+  props.updateAttributes({ config: next })
+}
+function hotspotStyle(item: SvgSceneConfig['items'][number], index: number) {
+  const drag = hotspotDrag.value
+  return { left: `${drag?.index === index ? drag.currentX : item.hotspot.x}%`, top: `${drag?.index === index ? drag.currentY : item.hotspot.y}%` }
 }
 function onScroll(event: Event) {
   const element = event.currentTarget as HTMLElement
@@ -166,21 +208,23 @@ function backgroundStyle(item: SvgSceneConfig['items'][number]) {
 
     <div v-else-if="config.kind === 'parallax-popup'" class="scene-stage popup-stage">
       <div class="hotspot-canvas parallax-popup-canvas" @scroll="onScroll">
+        <i v-if="hotspotDrag?.alignX" class="hotspot-guide vertical" :style="{ left: `${hotspotDrag.currentX}%` }"></i><i v-if="hotspotDrag?.alignY" class="hotspot-guide horizontal" :style="{ top: `${hotspotDrag.currentY}%` }"></i>
         <div class="parallax-back" :style="{ transform: `translateY(${scrollProgress * 90}px)` }"></div>
         <div class="combo-parallax-copy"><span v-for="item in config.items" :key="item.id"><small>{{ item.label }}</small><strong>{{ item.title }}</strong></span></div>
-        <button v-for="(item, index) in config.items" :key="item.id" class="hotspot" :style="{ left: `${item.hotspot.x}%`, top: `${item.hotspot.y}%` }" type="button" :aria-label="`打开${item.title}`" @pointerdown.stop="hotspotDown($event, index)" @pointerup.stop="hotspotUp($event, index)" @click.stop="popupIndex = index"><span></span><small>{{ item.label }}</small></button>
+        <button v-for="(item, index) in config.items" :key="item.id" class="hotspot" :style="hotspotStyle(item, index)" type="button" :aria-label="`打开${item.title}`" @pointerdown.stop="hotspotDown($event, index)" @pointermove.stop="hotspotMove($event, index)" @pointerup.stop="hotspotUp($event, index)" @keydown.stop="hotspotKey($event, index)" @click.stop="popupIndex = index"><span></span><small>{{ item.label }}</small></button>
         <div v-if="popupItem" class="scene-popup" role="dialog" :aria-label="popupItem.title"><button type="button" aria-label="关闭弹窗" @click.stop="popupIndex = null"><X /></button><small>{{ popupItem.label }}</small><h3>{{ popupItem.title }}</h3><p>{{ popupItem.text }}</p></div>
       </div>
-      <p class="scene-guide">滚动探索前后景，点击或拖拽热区</p>
+      <p class="scene-guide">滚动探索前后景，拖拽热区自动对齐，方向键微调</p>
     </div>
 
     <div v-else-if="baseKind === 'popup'" class="scene-stage popup-stage">
       <div class="hotspot-canvas">
+        <i v-if="hotspotDrag?.alignX" class="hotspot-guide vertical" :style="{ left: `${hotspotDrag.currentX}%` }"></i><i v-if="hotspotDrag?.alignY" class="hotspot-guide horizontal" :style="{ top: `${hotspotDrag.currentY}%` }"></i>
         <span class="hotspot-orbit"></span><span class="hotspot-orbit second"></span>
-        <button v-for="(item, index) in config.items" :key="item.id" class="hotspot" :style="{ left: `${item.hotspot.x}%`, top: `${item.hotspot.y}%` }" type="button" :aria-label="`打开${item.title}`" @pointerdown.stop="hotspotDown($event, index)" @pointerup.stop="hotspotUp($event, index)" @click.stop="popupIndex = index"><span></span><small>{{ item.label }}</small></button>
+        <button v-for="(item, index) in config.items" :key="item.id" class="hotspot" :style="hotspotStyle(item, index)" type="button" :aria-label="`打开${item.title}`" @pointerdown.stop="hotspotDown($event, index)" @pointermove.stop="hotspotMove($event, index)" @pointerup.stop="hotspotUp($event, index)" @keydown.stop="hotspotKey($event, index)" @click.stop="popupIndex = index"><span></span><small>{{ item.label }}</small></button>
         <div v-if="popupItem" class="scene-popup" role="dialog" :aria-label="popupItem.title"><button type="button" aria-label="关闭弹窗" @click.stop="popupIndex = null"><X /></button><img v-if="popupItem.image" :src="popupItem.image" :alt="popupItem.title" /><small>{{ popupItem.label }}</small><h3>{{ popupItem.title }}</h3><p>{{ popupItem.text }}</p></div>
       </div>
-      <p class="scene-guide">{{ config.triggerLabel }} · 点击标记查看细节</p>
+      <p class="scene-guide">{{ config.triggerLabel }} · 拖拽对齐，方向键微调，Shift 加速</p>
     </div>
 
     <div v-else-if="baseKind === 'parallax'" class="scene-stage parallax-stage" :class="config.direction">
@@ -329,6 +373,10 @@ function backgroundStyle(item: SvgSceneConfig['items'][number]) {
 .unlocked-media audio { inline-size: 100%; }
 .unlocked-media p { margin: 0; color: #746d7d; font-size: 11px; line-height: 1.7; }
 .hotspot { touch-action: none; }
+.hotspot:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+.hotspot-guide { position: absolute; z-index: 1; pointer-events: none; background: rgb(255 255 255 / 65%); }
+.hotspot-guide.vertical { inset-block: 0; inline-size: 1px; }
+.hotspot-guide.horizontal { inset-inline: 0; block-size: 1px; }
 @keyframes scene-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes travel { from { transform: translateY(0); } to { transform: translateY(210px); } }
 @media (prefers-reduced-motion: reduce) { .expand-content, .selector-content, .scene-popup, .sequence-line.playing > i, .sequence-line.playing > span, .quiz-feedback { animation: none; } .sequence-line > span { opacity: 1; } .swiper-track { transition: none; } }

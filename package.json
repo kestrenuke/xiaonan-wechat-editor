@@ -1,6 +1,6 @@
 {
   "name": "xiaonan-wechat-editor",
-  "version": "1.9.0",
+  "version": "2.0.0",
   "description": "面向公众号创作者的本地专业富文本、SVG 互动与多模型 AI 编辑器",
   "license": "MIT",
   "type": "module",
