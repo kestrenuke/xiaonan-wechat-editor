@@ -15,7 +15,7 @@ import DocumentManagerDialog from './components/documents/DocumentManagerDialog.
 import ComponentNameDialog from './components/library/ComponentNameDialog.vue'
 import { useArticleStore } from './composables/useArticleStore'
 import { insertBlock, getSelectedReusableBlock } from './editor/commands/blocks'
-import type { ArticleDocument, ArticleTemplate, BlockTemplate, ExportResult } from './types/article'
+import type { ArticleDocument, ArticleTemplate, BlockTemplate, ExportResult, ProcessedImage } from './types/article'
 import { exportWechatHtml } from './services/wechatExporter'
 import { downloadFile, readJsonFile, safeFilename } from './services/fileService'
 import { streamAssistant } from './services/kimiService'
@@ -28,6 +28,7 @@ const {
   restoreVersion, exportArticle, getVersions, saveNow, notify,
 } = useArticleStore()
 const canvas = ref<InstanceType<typeof EditorCanvas>>()
+const styleLibrary = ref<InstanceType<typeof StyleLibrary>>()
 const confirmDialog = ref<InstanceType<typeof ConfirmDialog>>()
 const previewDialog = ref<InstanceType<typeof PreviewDialog>>()
 const exportDialog = ref<InstanceType<typeof ExportDialog>>()
@@ -64,6 +65,10 @@ const documentActions = {
 
 function downloadArticle(value: ArticleDocument) {
   downloadFile(JSON.stringify(value, null, 2), `${safeFilename(value.title)}.json`, 'application/json;charset=utf-8')
+}
+function onInsertImage(image: ProcessedImage) {
+  canvas.value?.insertProcessedImage(image)
+  libraryOpen.value = false
 }
 function onSelectBlock(template: BlockTemplate) {
   const editor = canvas.value?.getEditor()
@@ -117,6 +122,10 @@ function onInsertKimi(text: string, replace: boolean) {
   }
   notify(replace ? '已替换选中文字' : 'AI 生成内容已插入正文')
 }
+async function onApplyPackageArticle(value: ArticleDocument) {
+  await importArticle(value)
+}
+function onApplyPackageTheme(theme: ArticleDocument['theme']) { updateTheme(theme) }
 async function onApplyAiLayout(value: ArticleDocument) {
   try {
     await applyAiLayout(value)
@@ -172,7 +181,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <main class="app-shell" :class="{ 'focus-mode': focusMode }">
     <AppHeader class="app-header" :title="article.title" :save-status="saveStatus" :word-count="wordCount" @update-title="updateTitle" @preview="onPreview" @copy="onCopy" @ai="onOpenKimi" @publish="wechatDialog?.open()" @reset="onReset" @import="onImport" @export-json="onExportJson" @export-html="onExportHtml" @documents="documentDialog?.open()" @library="libraryOpen = true" @inspector="inspectorOpen = true" />
-    <aside class="library-panel" :class="{ 'is-open': libraryOpen }"><StyleLibrary @select-block="onSelectBlock" @select-article="onSelectArticle" @close="libraryOpen = false" @notify="notify" /></aside>
+    <aside class="library-panel" :class="{ 'is-open': libraryOpen }"><StyleLibrary ref="styleLibrary" :article="article" :current-id="currentId" @select-block="onSelectBlock" @select-article="onSelectArticle" @select-image="onInsertImage" @apply-package-article="onApplyPackageArticle" @apply-package-theme="onApplyPackageTheme" @close="libraryOpen = false" @notify="notify" /></aside>
     <section class="editor-panel">
       <EditorCanvas v-if="loaded" ref="canvas" :content="article.content" :theme="article.theme" @update="updateContent" @notify="notify" @selection="revision += 1" @focus="setFocusMode(true)" @save-block="onSaveBlock" />
       <div v-else class="loading">正在恢复你的草稿…</div>
@@ -183,9 +192,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <button v-if="libraryOpen || inspectorOpen" class="drawer-backdrop" type="button" aria-label="关闭侧栏" @click="libraryOpen = false; inspectorOpen = false"></button>
     <PreviewDialog ref="previewDialog" :title="article.title" :html="previewHtml" />
     <ExportDialog ref="exportDialog" @copied="notify('复制成功，现在可以粘贴到公众号后台')" @download="downloadExport" />
-    <KimiAssistantDialog ref="kimiDialog" :title="article.title" :context="kimiContext" :has-selection="kimiHasSelection" :runner="streamAssistant" :article="article" @insert="onInsertKimi" @apply-title="updateTitle" @apply-layout="onApplyAiLayout" @notify="notify" />
+    <KimiAssistantDialog ref="kimiDialog" :title="article.title" :context="kimiContext" :has-selection="kimiHasSelection" :runner="streamAssistant" :article="article" @insert="onInsertKimi" @insert-image="onInsertImage" @apply-title="updateTitle" @apply-layout="onApplyAiLayout" @notify="notify" />
     <WechatPublishDialog ref="wechatDialog" :article-title="article.title" :html="previewHtml" :plain-text="previewText" />
-    <DocumentManagerDialog ref="documentDialog" :current-id="currentId" :drafts="drafts" :get-versions="getVersions" :actions="documentActions" @notify="notify" />
+    <DocumentManagerDialog ref="documentDialog" :current-id="currentId" :drafts="drafts" :get-versions="getVersions" :actions="documentActions" @notify="notify" @packages="styleLibrary?.openPackages()" />
     <ConfirmDialog ref="confirmDialog" />
     <ComponentNameDialog ref="componentNameDialog" />
     <input ref="importInput" class="sr-only" type="file" accept="application/json,.json" aria-label="导入 JSON 草稿" @change="onImportChange" />

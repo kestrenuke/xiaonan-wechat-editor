@@ -2,7 +2,7 @@ import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { AiAction, AiCapability, AiCost, AiModelProfile, AiProviderConfig, AiSpeed } from '../../src/types/ai.ts'
 
-const capabilities = new Set<AiCapability>(['text', 'json', 'vision'])
+const capabilities = new Set<AiCapability>(['text', 'json', 'vision', 'image'])
 const speeds = new Set<AiSpeed>(['fast', 'balanced', 'reasoning'])
 const costs = new Set<AiCost>(['low', 'medium', 'high'])
 const text = (value: unknown, fallback: string, limit: number) => (typeof value === 'string' ? value.trim() : '').slice(0, limit) || fallback
@@ -69,14 +69,16 @@ export async function validateRemoteUrl(config: AiProviderConfig) {
 }
 
 export function routeModel(config: AiProviderConfig, action: AiAction, requested: string): AiModelProfile {
+  const capability: AiCapability = action === 'format' ? 'json' : action === 'cover' ? 'image' : action === 'vision' ? 'vision' : 'text'
+  const capabilityName = capability === 'json' ? '结构化 JSON' : capability === 'image' ? '图片生成' : capability === 'vision' ? '图片理解' : '文本'
   if (requested && requested !== 'auto') {
     const selected = config.models.find(model => model.id === requested)
     if (!selected) throw new Error('所选模型不在当前服务配置中')
-    if (action === 'format' && !selected.capabilities.includes('json')) throw new Error('所选模型未标记为支持结构化 JSON，无法用于一键排版')
+    if (!selected.capabilities.includes(capability)) throw new Error(`所选模型未标记为支持${capabilityName}，无法用于此任务`)
     return selected
   }
-  const candidates = config.models.filter(model => model.capabilities.includes(action === 'format' ? 'json' : 'text'))
-  if (!candidates.length) throw new Error(action === 'format' ? '当前服务没有支持结构化 JSON 的模型' : '当前服务没有可用文本模型')
+  const candidates = config.models.filter(model => model.capabilities.includes(capability))
+  if (!candidates.length) throw new Error(`当前服务没有支持${capabilityName}的模型`)
   const preferReasoning = ['continue', 'expand', 'outline'].includes(action)
   return [...candidates].sort((a, b) => {
     const speed = (model: AiModelProfile) => preferReasoning ? ({ reasoning: 0, balanced: 1, fast: 2 })[model.speed] : ({ fast: 0, balanced: 1, reasoning: 2 })[model.speed]

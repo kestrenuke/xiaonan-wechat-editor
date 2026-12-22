@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Check, Clock3, Copy, Download, FilePlus2, FileText, History, LoaderCircle, RotateCcw, Save, Search, Trash2, X } from '@lucide/vue'
+import { Check, Clock3, Copy, Download, FilePlus2, FileText, History, LoaderCircle, Package, RotateCcw, Save, Search, Trash2, X } from '@lucide/vue'
 import type { DraftSnapshot, DraftSummary } from '../../types/article'
 import { closeOnBackdrop, openModal } from '../../composables/useModalDialog'
 
@@ -18,7 +18,7 @@ const props = defineProps<{
     restore: (id: string) => Promise<void>
   }
 }>()
-const emit = defineEmits<{ notify: [message: string] }>()
+const emit = defineEmits<{ notify: [message: string]; packages: [] }>()
 const dialog = ref<HTMLDialogElement>()
 const query = ref('')
 const versions = ref<DraftSnapshot[]>([])
@@ -74,6 +74,7 @@ defineExpose({ open: show })
     <div class="documents-body">
       <div class="document-tools">
         <label class="document-search"><Search class="icon" /><input v-model="query" type="search" placeholder="搜索我的文章" aria-label="搜索我的文章" /></label>
+        <button class="button" type="button" @click="dialog?.close(); emit('packages')"><Package class="icon" />模板包</button>
         <button class="button button-primary" type="button" :disabled="Boolean(busy)" @click="run('create', actions.create, '新文章已创建')"><FilePlus2 class="icon" />新建文章</button>
       </div>
       <p v-if="errorMessage" class="documents-error" role="alert">{{ errorMessage }}</p>

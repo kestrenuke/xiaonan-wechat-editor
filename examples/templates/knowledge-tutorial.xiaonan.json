@@ -1,0 +1,40 @@
+{
+  "format": "xiaonan-template",
+  "version": 1,
+  "id": "example-knowledge-tutorial",
+  "name": "知识教程 · 清晰四步法",
+  "description": "从问题、步骤到行动清单的知识型公众号全文模板。",
+  "author": "小南微信编辑器社区",
+  "kind": "article",
+  "createdAt": 1797888000000,
+  "article": {
+    "version": 1,
+    "title": "把复杂知识讲清楚：一套可复用的四步教程结构",
+    "updatedAt": 1797888000000,
+    "theme": {
+      "id": "example-knowledge-blue",
+      "name": "知识蓝",
+      "primary": "#3478f6",
+      "heading": "#18283f",
+      "text": "#34445a",
+      "muted": "#75839a",
+      "background": "#eef5ff",
+      "fontSize": 16,
+      "lineHeight": 1.95,
+      "letterSpacing": 0.2,
+      "paragraphSpacing": 18
+    },
+    "content": {
+      "type": "doc",
+      "content": [
+        { "type": "wechatBlock", "attrs": { "kind": "heading-center", "themeColor": "#3478f6" }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "今天，我们解决一个具体问题" }] }] },
+        { "type": "paragraph", "content": [{ "type": "text", "text": "先说明读者会遇到的真实困难，以及读完这篇教程能够完成什么。避免堆叠概念，把目标写得具体、可验证。" }] },
+        { "type": "wechatBlock", "attrs": { "kind": "notice-info", "themeColor": "#3478f6" }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "开始前准备" }] }, { "type": "paragraph", "content": [{ "type": "text", "text": "列出所需工具、素材与预计时间，降低读者的启动成本。" }] }] },
+        { "type": "wechatBlock", "attrs": { "kind": "steps-list", "themeColor": "#3478f6" }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "01 · 定义目标" }] }, { "type": "paragraph", "content": [{ "type": "text", "text": "02 · 拆解步骤" }] }, { "type": "paragraph", "content": [{ "type": "text", "text": "03 · 检查结果" }] }, { "type": "paragraph", "content": [{ "type": "text", "text": "04 · 总结复用" }] }] },
+        { "type": "paragraph", "content": [{ "type": "text", "text": "每一步都配上真实截图、关键参数和中间状态。不要只展示成功结果，也要解释常见错误与恢复方式。" }] },
+        { "type": "wechatBlock", "attrs": { "kind": "follow-cta", "themeColor": "#3478f6" }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "把这篇教程收藏起来" }] }, { "type": "paragraph", "content": [{ "type": "text", "text": "下次遇到同类问题，按这四步开始行动。" }] }] }
+      ]
+    }
+  },
+  "assets": []
+}

@@ -1,0 +1,57 @@
+{
+  "format": "xiaonan-template",
+  "version": 1,
+  "id": "example-new-year-2027",
+  "name": "2027 新年企划 · 点亮愿望",
+  "description": "包含新年开场、愿望收展 SVG 与行动收尾的互动全文模板。",
+  "author": "小南微信编辑器社区",
+  "kind": "article",
+  "createdAt": 1797888000000,
+  "article": {
+    "version": 1,
+    "title": "点亮 2027：把新年的愿望写成一场共同企划",
+    "updatedAt": 1797888000000,
+    "theme": {
+      "id": "example-new-year-red",
+      "name": "新年绛红",
+      "primary": "#d84b48",
+      "heading": "#3d2027",
+      "text": "#53383e",
+      "muted": "#9a7777",
+      "background": "#fff4ec",
+      "fontSize": 16,
+      "lineHeight": 1.9,
+      "letterSpacing": 0.4,
+      "paragraphSpacing": 18
+    },
+    "content": {
+      "type": "doc",
+      "content": [
+        { "type": "wechatBlock", "attrs": { "kind": "poster", "themeColor": "#d84b48" }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "HELLO 2027" }] }, { "type": "paragraph", "content": [{ "type": "text", "text": "点亮新一年" }] }, { "type": "paragraph", "content": [{ "type": "text", "text": "一份属于我们的跨年企划" }] }] },
+        { "type": "paragraph", "content": [{ "type": "text", "text": "新年不仅是一个日期，也是重新选择方向的时刻。点击下面的场景，让三个愿望逐层展开。" }] },
+        {
+          "type": "svgScene",
+          "attrs": {
+            "config": {
+              "kind": "expand",
+              "name": "点亮 2027 愿望",
+              "intent": "用主动点击开启新年企划",
+              "title": "这一次，把愿望点亮",
+              "subtitle": "每一次点击，都是向目标靠近的一步。",
+              "triggerLabel": "点亮我的 2027",
+              "accent": "#d84b48",
+              "collapsible": true,
+              "items": [
+                { "id": "wish-1", "label": "01", "title": "为热爱留出时间", "text": "写下真正想完成的一件事，并为它安排第一个可执行的时间块。", "image": "", "hotspot": { "x": 24, "y": 34 }, "correct": true },
+                { "id": "wish-2", "label": "02", "title": "与伙伴共同创造", "text": "找到可以互相启发的伙伴，把个人愿望变成一场共同企划。", "image": "", "hotspot": { "x": 52, "y": 58 }, "correct": false },
+                { "id": "wish-3", "label": "03", "title": "让行动留下轨迹", "text": "用可复盘的里程碑记录进展，在下一个节点回来看看自己走了多远。", "image": "", "hotspot": { "x": 78, "y": 38 }, "correct": false }
+              ]
+            }
+          }
+        },
+        { "type": "wechatBlock", "attrs": { "kind": "follow-cta", "themeColor": "#d84b48" }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "现在，写下你的第一个愿望" }] }, { "type": "paragraph", "content": [{ "type": "text", "text": "从一个今天就能完成的小行动开始。" }] }] }
+      ]
+    }
+  },
+  "assets": []
+}

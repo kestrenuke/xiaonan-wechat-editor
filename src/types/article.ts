@@ -105,6 +105,10 @@ export interface ProcessedImage {
   src: string
   alt: string
   isLocal: boolean
+  width?: number
+  height?: number
+  size?: number
+  mime?: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'
   notice?: string
 }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Star, Pencil, Trash2 } from '@lucide/vue'
+import { Star, Pencil, Trash2, Download } from '@lucide/vue'
 import { computed } from 'vue'
 import type { ArticleTemplate, BlockTemplate } from '../../types/article'
 
@@ -7,7 +7,7 @@ const props = withDefaults(defineProps<{ template: BlockTemplate | ArticleTempla
 const sceneKind = computed(() => props.template.content.type === 'svgScene' ? String(props.template.content.attrs?.config.kind ?? '') : '')
 const isAudio = computed(() => sceneKind.value.startsWith('audio-'))
 const audioStyle = computed(() => props.template.content.type === 'svgScene' ? String(props.template.content.attrs?.config.audio?.style ?? 'vinyl') : 'vinyl')
-const emit = defineEmits<{ select: []; toggleFavorite: []; rename: []; delete: [] }>()
+const emit = defineEmits<{ select: []; toggleFavorite: []; rename: []; delete: []; export: [] }>()
 </script>
 
 <template>
@@ -26,7 +26,7 @@ const emit = defineEmits<{ select: []; toggleFavorite: []; rename: []; delete: [
       <span class="template-info"><strong>{{ template.name }}</strong><small>{{ template.description }}</small><small v-if="isAudio" class="audio-meta">{{ sceneKind === 'audio-player' ? '真实媒体事件 · 公众号代码独立配置' : '可交互预览 · 支持静态兼容版' }}</small></span>
     </button>
     <button v-if="showFavorite" class="favorite-button" type="button" :class="{ active: favorite }" :aria-label="`${favorite ? '取消收藏' : '收藏'}${template.name}`" :aria-pressed="favorite" @click="emit('toggleFavorite')"><Star class="icon" /></button>
-    <div v-if="custom" class="custom-actions"><button type="button" :aria-label="`重命名${template.name}`" @click="emit('rename')"><Pencil class="icon" />重命名</button><button type="button" class="delete-custom" :aria-label="`删除${template.name}`" @click="emit('delete')"><Trash2 class="icon" />删除</button></div>
+    <div v-if="custom" class="custom-actions"><button type="button" :aria-label="`导出${template.name}`" @click="emit('export')"><Download class="icon" />导出</button><button type="button" :aria-label="`重命名${template.name}`" @click="emit('rename')"><Pencil class="icon" />重命名</button><button type="button" class="delete-custom" :aria-label="`删除${template.name}`" @click="emit('delete')"><Trash2 class="icon" />删除</button></div>
   </article>
 </template>
 

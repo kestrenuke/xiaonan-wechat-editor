@@ -23,7 +23,7 @@ function normalizeProvider(value: unknown): AiProviderConfig | null {
   const models = Array.isArray(input.models) ? input.models.slice(0, 30).filter(item => typeof item?.id === 'string' && item.id.trim()).map(item => ({
     id: item.id.trim().slice(0, 160),
     name: typeof item.name === 'string' ? item.name.slice(0, 100) : item.id,
-    capabilities: Array.isArray(item.capabilities) ? item.capabilities.filter(capability => ['text', 'json', 'vision'].includes(capability)) : ['text'],
+    capabilities: Array.isArray(item.capabilities) ? item.capabilities.filter(capability => ['text', 'json', 'vision', 'image'].includes(capability)) : ['text'],
     contextSize: typeof item.contextSize === 'number' ? item.contextSize : 128_000,
     speed: ['fast', 'balanced', 'reasoning'].includes(item.speed) ? item.speed : 'balanced',
     cost: ['low', 'medium', 'high'].includes(item.cost) ? item.cost : 'medium',

@@ -6,6 +6,7 @@ import { normalizeSvgScene } from '../editor/svgScene'
 const nodeTypes = new Set(['doc', 'paragraph', 'text', 'heading', 'bulletList', 'orderedList', 'listItem', 'blockquote', 'horizontalRule', 'hardBreak', 'codeBlock', 'wechatBlock', 'wechatImage', 'svgScene'])
 const markTypes = new Set(['bold', 'italic', 'underline', 'strike', 'code', 'link', 'highlight', 'textStyle'])
 const colorPattern = /^#[0-9a-f]{6}$/i
+const cloneJson = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 function validColor(value: unknown, fallback: string) {
   return typeof value === 'string' && colorPattern.test(value) ? value : fallback
@@ -69,7 +70,7 @@ export function normalizeArticle(value: unknown): ArticleDocument {
   if (Array.from(input.title).length > 100) throw new Error('草稿标题不能超过 100 个字')
   if (input.content?.type !== 'doc') throw new Error('草稿正文根节点必须是 doc')
   validateNode(input.content, 0, { count: 0 })
-  const content = structuredClone(input.content)
+  const content = cloneJson(input.content)
   normalizeSceneNodes(content)
   return {
     version: 1,
@@ -99,7 +100,7 @@ export function normalizeBlockContent(value: unknown): JSONContent {
   validateNode(input, 0, { count: 0 })
   if (input.type === 'svgScene') return { type: 'svgScene', attrs: { config: normalizeSvgScene(input.attrs?.config) } }
   if (input.type !== 'wechatBlock' || !Array.isArray(input.content) || input.content.length === 0) throw new Error('只有样式块或 SVG 场景可以保存为组件')
-  const content = structuredClone(input)
+  const content = cloneJson(input)
   const kind = typeof content.attrs?.kind === 'string' && /^[a-z][a-z0-9-]{0,39}$/i.test(content.attrs.kind) ? content.attrs.kind : 'card'
   const themeColor = validColor(content.attrs?.themeColor, '')
   content.attrs = { kind, themeColor }

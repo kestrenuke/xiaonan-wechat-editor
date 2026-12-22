@@ -28,11 +28,20 @@ async function convertToPng(file: File) {
     const context = canvas.getContext('2d')
     if (!context) throw new Error('当前浏览器无法转换图片，请使用新版 Chrome 或 Edge')
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/png')
+    return { src: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height }
   } catch (error) {
     if (error instanceof Error && error.message.includes('图片')) throw error
     throw new Error('图片解码或转换失败，请先在图片工具中另存为 PNG', { cause: error })
   } finally { URL.revokeObjectURL(objectUrl) }
+}
+
+function measureImage(src: string) {
+  return new Promise<{ width: number; height: number }>((resolve) => {
+    const image = new Image()
+    image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight })
+    image.onerror = () => resolve({ width: 0, height: 0 })
+    image.src = src
+  })
 }
 
 export async function processImage(file: File): Promise<ProcessedImage> {
@@ -43,12 +52,15 @@ export async function processImage(file: File): Promise<ProcessedImage> {
   const endpoint = import.meta.env.VITE_IMAGE_UPLOAD_ENDPOINT as string | undefined
   if (!endpoint) {
     if (file.type === 'image/gif' || file.type === 'image/webp') {
+      const converted = await convertToPng(file)
       return {
-        src: await convertToPng(file), alt, isLocal: true,
+        src: converted.src, alt, isLocal: true, width: converted.width, height: converted.height, size: file.size, mime: 'image/png',
         notice: file.type === 'image/gif' ? 'GIF 已转为 PNG 静态图，以确保公众号发布兼容；动画效果不会保留。' : 'WebP 已自动转为 PNG，可直接用于公众号草稿发布。',
       }
     }
-    return { src: await readAsDataUrl(file), alt, isLocal: true }
+    const src = await readAsDataUrl(file)
+    const dimensions = await measureImage(src)
+    return { src, alt, isLocal: true, ...dimensions, size: file.size, mime: file.type as ProcessedImage['mime'] }
   }
   const body = new FormData()
   body.append('file', file)
@@ -59,5 +71,6 @@ export async function processImage(file: File): Promise<ProcessedImage> {
   const data = await response.json() as { url?: unknown; data?: { url?: unknown } }
   const url = typeof data.url === 'string' ? data.url : data.data?.url
   if (typeof url !== 'string' || !/^https:\/\//.test(url)) throw new Error('上传接口未返回有效的 HTTPS 图片地址')
-  return { src: url, alt, isLocal: false }
+  const dimensions = await measureImage(url)
+  return { src: url, alt, isLocal: false, ...dimensions, size: file.size, mime: file.type as ProcessedImage['mime'] }
 }
