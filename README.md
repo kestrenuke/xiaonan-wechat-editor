@@ -1,4 +1,5 @@
 # 小南微信编辑器
+简体中文 | [English](README.en.md)
 
 [![CI](https://github.com/liangfuliang541-pixel/xiaonan-wechat-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/liangfuliang541-pixel/xiaonan-wechat-editor/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
